@@ -27,3 +27,7 @@ serverTick*.txt
 # Fabric / Minecraft caches
 cache/
 *.cache
+
+# Local resource-pack experiments
+TrashSlot-Dark-Mode-Bridge-*.zip
+trashslot-dark-mode-bridge-pack/

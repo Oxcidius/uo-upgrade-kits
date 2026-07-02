@@ -1,0 +1,54 @@
+plugins {
+    id 'multiloader-common'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+    archivesName = "${archives_base_name}-common"
+}
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+    maven {
+        name = 'Shedaniel'
+        url = 'https://maven.shedaniel.me/'
+    }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    compileOnly "net.fabricmc:fabric-loader:${loader_version}"
+    compileOnly "maven.modrinth:rei:${rei_version}"
+    compileOnly "maven.modrinth:jei:${jei_version}"
+    compileOnly "maven.modrinth:architectury-api:${architectury_version}"
+    compileOnly "me.shedaniel.cloth:basic-math:${cloth_basic_math_version}"
+    compileOnly fileTree("$rootDir/../../PrismLauncher/instances/Uncharted Odyssey-${minecraft_version}/minecraft/mods") {
+        include "Jade-mc${minecraft_version}-Fabric-*.jar"
+    }
+    compileOnly fileTree("$rootDir/../../PrismLauncher/instances/${minecraft_version}-NeoForge/minecraft/mods") {
+        include "Jade-mc${minecraft_version}-NeoForge-*.jar"
+    }
+}
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    sourceSets.main.java.srcDirs.each { sourceDir ->
+        commonJava sourceDir
+    }
+    sourceSets.main.resources.srcDirs.each { resourceDir ->
+        commonResources resourceDir
+    }
+}
+

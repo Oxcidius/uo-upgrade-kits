@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/brown_bundle",
-  "textures": {
-    "layer0": "uncharted_upgrades:item/gold_brown_bundle"
-  }
-}

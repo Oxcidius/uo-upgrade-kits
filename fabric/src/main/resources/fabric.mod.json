@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "uncharted_upgrades",
+  "version": "${version}",
+  "name": "Uncharted Upgrades",
+  "description": "Standalone tiered storage, furnaces, and upgrade and conversion kits for Uncharted Odyssey.",
+  "authors": [
+    "Oxcidius"
+  ],
+  "license": "MIT",
+  "icon": "assets/uncharted_upgrades/textures/item/netherite_conversion_kit.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.oxcidius.unchartedupgrades.UnchartedUpgradesFabric"
+    ],
+    "client": [
+      "io.github.oxcidius.unchartedupgrades.UnchartedUpgradesFabricClient"
+    ],
+    "fabric-datagen": [
+      "io.github.oxcidius.unchartedupgrades.datagen.UUDataGenerator"
+    ],
+    "rei_client": [
+      "io.github.oxcidius.unchartedupgrades.UUReiClientCompat"
+    ],
+    "jei_mod_plugin": [
+      "io.github.oxcidius.unchartedupgrades.UUJeiClientCompat"
+    ]
+  },
+  "mixins": [
+    "uncharted_upgrades.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "roughlyenoughitems": "*",
+    "jei": "*",
+    "jade": "*",
+    "trashslot": "*"
+  }
+}
+
+
