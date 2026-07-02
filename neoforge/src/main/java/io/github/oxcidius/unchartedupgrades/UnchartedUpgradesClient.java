@@ -5,21 +5,15 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-import java.io.IOException;
 import java.util.List;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 public final class UnchartedUpgradesClient {
     private UnchartedUpgradesClient() {
@@ -30,7 +24,6 @@ public final class UnchartedUpgradesClient {
         modEventBus.addListener(UnchartedUpgradesClient::registerBlockEntityRenderers);
         modEventBus.addListener(UnchartedUpgradesClient::registerClientTooltipComponents);
         NeoForge.EVENT_BUS.addListener(UnchartedUpgradesClient::addItemTooltip);
-        registerJeiConfigFolderFallback();
     }
 
     private static void registerMenuScreens(RegisterMenuScreensEvent event) {
@@ -51,28 +44,6 @@ public final class UnchartedUpgradesClient {
 
     private static void registerClientTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(TieredBundleTooltip.class, TieredBundleClientTooltip::new);
-    }
-
-    private static void registerJeiConfigFolderFallback() {
-        ModList.get().getModContainerById("jei").ifPresent(container -> {
-            if (container.getCustomExtension(IConfigScreenFactory.class).isPresent()) {
-                return;
-            }
-            container.registerExtensionPoint(IConfigScreenFactory.class, (modContainer, parent) -> {
-                openJeiConfigFolder();
-                return parent;
-            });
-        });
-    }
-
-    private static void openJeiConfigFolder() {
-        Path configDirectory = FMLPaths.CONFIGDIR.get().resolve("jei").toAbsolutePath().normalize();
-        try {
-            Files.createDirectories(configDirectory);
-            Util.getPlatform().openPath(configDirectory);
-        } catch (IOException exception) {
-            Util.getPlatform().openPath(FMLPaths.CONFIGDIR.get());
-        }
     }
 
     private static void addItemTooltip(ItemTooltipEvent event) {
