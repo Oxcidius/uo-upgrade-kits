@@ -1,0 +1,119 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+}
+
+version = rootProject.mod_version
+group = rootProject.maven_group
+
+base {
+    archivesName = "${rootProject.archives_base_name}-neoforge"
+}
+
+neoForge {
+    version = rootProject.neoforge_version
+
+    mods {
+        uncharted_upgrades {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir 'src/main/generated'
+            exclude '.cache/**'
+        }
+    }
+}
+
+def prismInstancesDir = file("$rootDir/../../PrismLauncher/instances")
+def targetInstanceDir = new File(prismInstancesDir, "${rootProject.minecraft_version}-NeoForge")
+
+dependencies {
+    compileOnly fileTree(new File(targetInstanceDir, 'minecraft/mods')) {
+        include "jei-${rootProject.minecraft_version}-neoforge-*.jar"
+    }
+    compileOnly fileTree(new File(targetInstanceDir, 'minecraft/mods')) {
+        include "Jade-mc${rootProject.minecraft_version}-NeoForge-*.jar"
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    inputs.property 'minecraft_version', rootProject.minecraft_version
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand 'version': project.version, 'minecraft_version': rootProject.minecraft_version
+    }
+}
+
+def releaseModMetadata = layout.buildDirectory.file('resources/main/META-INF/neoforge.mods.toml')
+def releaseLicense = rootProject.layout.projectDirectory.file('LICENSE')
+def releaseAdvancementDirectory =
+        layout.projectDirectory.dir('src/main/generated/data/uncharted_upgrades/advancement/progression')
+
+tasks.register('releaseCheck') {
+    group = 'verification'
+    description = 'Validates NeoForge release metadata and generated advancement structure.'
+    dependsOn processResources
+
+    doLast {
+        def modMetadata = releaseModMetadata.get().asFile.text
+        assert modMetadata.contains('modId = "uncharted_upgrades"')
+        assert modMetadata.contains('displayName = "Uncharted Upgrades"')
+        assert modMetadata.contains('license = "MIT"')
+        assert modMetadata.contains('logoFile = "assets/uncharted_upgrades/textures/item/netherite_conversion_kit.png"')
+        assert releaseLicense.asFile.isFile()
+
+        def json = new groovy.json.JsonSlurper()
+        def advancementDir = releaseAdvancementDirectory.asFile
+        def expectedParents = [
+                root: null,
+                kit_template: 'uncharted_upgrades:progression/root',
+                create_upgrade_kit: 'uncharted_upgrades:progression/kit_template',
+                create_conversion_kit: 'uncharted_upgrades:progression/create_upgrade_kit',
+                upgrade_functional_block: 'uncharted_upgrades:progression/create_upgrade_kit',
+                upgrade_functional_item: 'uncharted_upgrades:progression/create_upgrade_kit',
+                converted_functional_block: 'uncharted_upgrades:progression/create_conversion_kit',
+                converted_functional_item: 'uncharted_upgrades:progression/create_conversion_kit',
+                max_upgrade: 'uncharted_upgrades:progression/create_conversion_kit'
+        ]
+        def advancementFiles = advancementDir.listFiles()?.findAll { it.name.endsWith('.json') } ?: []
+        assert advancementFiles.size() == expectedParents.size()
+        expectedParents.each { id, parent ->
+            def advancement = json.parse(new File(advancementDir, "${id}.json"))
+            assert advancement.parent == parent
+        }
+    }
+}
+
+check.dependsOn releaseCheck
+
+tasks.named('jar') {
+    manifest {
+        attributes([
+                'MixinConfigs': 'uncharted_upgrades.mixins.json'
+        ])
+    }
+}
+
+tasks.named('sourcesJar') {
+}
+
+task copyJarToMods(type: Copy) {
+    dependsOn jar
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from { tasks.named('jar').get().archiveFile.get().asFile }
+    into new File(targetInstanceDir, 'minecraft/mods')
+    doFirst {
+        delete(fileTree(new File(targetInstanceDir, 'minecraft/mods')) {
+            include "${rootProject.archives_base_name}-neoforge-*.jar"
+        })
+    }
+    outputs.upToDateWhen { false }
+}
+
+build.finalizedBy(copyJarToMods)

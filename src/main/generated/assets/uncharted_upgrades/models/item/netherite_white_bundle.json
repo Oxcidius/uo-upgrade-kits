@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/white_bundle",
-  "textures": {
-    "layer0": "uncharted_upgrades:item/netherite_white_bundle"
-  }
-}
