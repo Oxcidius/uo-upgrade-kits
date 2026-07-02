@@ -6,7 +6,7 @@ on:
       release_tag:
         description: "GitHub Release tag containing the Fabric and NeoForge jar assets"
         required: true
-        default: "v0.1.5"
+        default: "v0.1.6"
       project_id:
         description: "Modrinth project slug or ID"
         required: true
@@ -14,7 +14,7 @@ on:
       version_number:
         description: "Base mod version"
         required: true
-        default: "0.1.5"
+        default: "0.1.6"
       minecraft_version:
         description: "Minecraft version"
         required: true
@@ -40,7 +40,7 @@ on:
       changelog:
         description: "Version changelog"
         required: true
-        default: "Adds multiloader Fabric and NeoForge support for Minecraft 26.2, with JEI, REI, Jade and TrashSlot compatibility."
+        default: "Fixes JEI config button behavior on NeoForge by removing the unnecessary config folder fallback."
 
 permissions:
   contents: read

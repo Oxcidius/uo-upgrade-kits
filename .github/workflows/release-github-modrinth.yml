@@ -1,0 +1,190 @@
+name: Release to GitHub and Modrinth
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_number:
+        description: "Base mod version"
+        required: true
+        default: "0.1.6"
+      minecraft_version:
+        description: "Minecraft version"
+        required: true
+        default: "26.2"
+      project_id:
+        description: "Modrinth project slug or ID"
+        required: true
+        default: "F1pc3EK7"
+      version_type:
+        description: "Modrinth version type"
+        required: true
+        default: "release"
+        type: choice
+        options:
+          - release
+          - beta
+          - alpha
+      requested_status:
+        description: "Modrinth upload status"
+        required: true
+        default: "draft"
+        type: choice
+        options:
+          - draft
+          - unlisted
+          - listed
+      changelog:
+        description: "Release changelog"
+        required: true
+        default: "Fixes JEI config button behavior on NeoForge by removing the unnecessary config folder fallback."
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, release, and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Validate requested version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(grep '^mod_version=' gradle.properties | cut -d= -f2)" = "${{ inputs.version_number }}"
+          test "$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)" = "${{ inputs.minecraft_version }}"
+
+      - name: Build
+        run: ./gradlew build
+
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/modrinth
+          cp "fabric/build/libs/uncharted-upgrades-${{ inputs.version_number }}.jar" \
+            "dist/modrinth/uncharted-upgrades-fabric-${{ inputs.version_number }}+${{ inputs.minecraft_version }}.jar"
+          cp "neoforge/build/libs/uncharted-upgrades-neoforge-${{ inputs.version_number }}.jar" \
+            "dist/modrinth/uncharted-upgrades-neoforge-${{ inputs.version_number }}+${{ inputs.minecraft_version }}.jar"
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: v${{ inputs.version_number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Uncharted Upgrades ${{ inputs.version_number }}" \
+              --notes "${{ inputs.changelog }}"
+          else
+            gh release edit "${RELEASE_TAG}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --target "${GITHUB_SHA}" \
+              --title "Uncharted Upgrades ${{ inputs.version_number }}" \
+              --notes "${{ inputs.changelog }}"
+          fi
+          gh release upload "${RELEASE_TAG}" dist/modrinth/*.jar \
+            --repo "${GITHUB_REPOSITORY}" \
+            --clobber
+
+      - name: Upload to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT_ID_OR_SLUG: ${{ inputs.project_id }}
+          BASE_VERSION: ${{ inputs.version_number }}
+          VERSION_TYPE: ${{ inputs.version_type }}
+          REQUESTED_STATUS: ${{ inputs.requested_status }}
+          CHANGELOG: ${{ inputs.changelog }}
+          MINECRAFT_VERSION: ${{ inputs.minecraft_version }}
+          FABRIC_API_PROJECT_ID: P7dR8mSH
+          REI_PROJECT_ID: nfn13YXA
+          JEI_PROJECT_ID: u6dRKJwZ
+          JADE_PROJECT_ID: nvQzSEkH
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail-with-body \
+            --header "Authorization: ${MODRINTH_TOKEN}" \
+            --header "User-Agent: Oxcidius/Uncharted-Upgrades GitHubActions" \
+            "https://api.modrinth.com/v2/project/${PROJECT_ID_OR_SLUG}" \
+            --output modrinth-project.json
+
+          RESOLVED_PROJECT_ID="$(python3 - <<'PY'
+          import json
+          with open("modrinth-project.json", encoding="utf-8") as handle:
+              print(json.load(handle)["id"])
+          PY
+          )"
+          export RESOLVED_PROJECT_ID
+
+          for LOADER in fabric neoforge; do
+            export LOADER
+            export ASSET="uncharted-upgrades-${LOADER}-${BASE_VERSION}+${MINECRAFT_VERSION}.jar"
+            export VERSION_NUMBER="${BASE_VERSION}+${MINECRAFT_VERSION}-${LOADER}"
+            export VERSION_NAME="Uncharted Upgrades ${BASE_VERSION} for Minecraft ${MINECRAFT_VERSION} (${LOADER})"
+
+            python3 - <<'PY' > modrinth-data.json
+          import json
+          import os
+
+          loader = os.environ["LOADER"]
+          dependencies = [
+              {
+                  "project_id": os.environ["JEI_PROJECT_ID"],
+                  "dependency_type": "optional",
+              },
+              {
+                  "project_id": os.environ["JADE_PROJECT_ID"],
+                  "dependency_type": "optional",
+              },
+          ]
+          if loader == "fabric":
+              dependencies = [
+                  {
+                      "project_id": os.environ["FABRIC_API_PROJECT_ID"],
+                      "dependency_type": "required",
+                  },
+                  {
+                      "project_id": os.environ["REI_PROJECT_ID"],
+                      "dependency_type": "optional",
+                  },
+                  *dependencies,
+              ]
+
+          data = {
+              "name": os.environ["VERSION_NAME"],
+              "version_number": os.environ["VERSION_NUMBER"],
+              "changelog": os.environ["CHANGELOG"],
+              "dependencies": dependencies,
+              "game_versions": [os.environ["MINECRAFT_VERSION"]],
+              "version_type": os.environ["VERSION_TYPE"],
+              "loaders": [loader],
+              "featured": False,
+              "requested_status": os.environ["REQUESTED_STATUS"],
+              "project_id": os.environ["RESOLVED_PROJECT_ID"],
+              "file_parts": ["file"],
+              "primary_file": "file",
+          }
+          print(json.dumps(data))
+          PY
+
+            curl --fail-with-body \
+              --request POST "https://api.modrinth.com/v2/version" \
+              --header "Authorization: ${MODRINTH_TOKEN}" \
+              --header "User-Agent: Oxcidius/Uncharted-Upgrades GitHubActions" \
+              --form "data=<modrinth-data.json;type=application/json" \
+              --form "file=@dist/modrinth/${ASSET};filename=${ASSET}"
+          done

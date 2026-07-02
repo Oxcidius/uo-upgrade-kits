@@ -55,6 +55,7 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
     compileOnly "maven.modrinth:rei:${rootProject.rei_version}"
     compileOnly "maven.modrinth:jei:${rootProject.jei_version}"
+    compileOnly "maven.modrinth:jade:${rootProject.jade_fabric_version}"
     compileOnly "maven.modrinth:architectury-api:${rootProject.architectury_version}"
     compileOnly "me.shedaniel.cloth:basic-math:${rootProject.cloth_basic_math_version}"
     compileOnly fileTree(new File(prismInstancesDir, "Uncharted Odyssey-${rootProject.minecraft_version}/minecraft/mods")) {

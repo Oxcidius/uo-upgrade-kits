@@ -32,7 +32,20 @@ sourceSets {
 def prismInstancesDir = file("$rootDir/../../PrismLauncher/instances")
 def targetInstanceDir = new File(prismInstancesDir, "${rootProject.minecraft_version}-NeoForge")
 
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+    maven {
+        name = 'Shedaniel'
+        url = 'https://maven.shedaniel.me/'
+    }
+}
+
 dependencies {
+    compileOnly "maven.modrinth:jei:${rootProject.jei_neoforge_version}"
+    compileOnly "maven.modrinth:jade:${rootProject.jade_neoforge_version}"
     compileOnly fileTree(new File(targetInstanceDir, 'minecraft/mods')) {
         include "jei-${rootProject.minecraft_version}-neoforge-*.jar"
     }

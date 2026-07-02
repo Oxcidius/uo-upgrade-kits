@@ -39,17 +39,22 @@ C:\Users\KevinShaw\AppData\Roaming\PrismLauncher\instances\26.2-NeoForge\minecra
 
 1. Update `mod_version` in `gradle.properties`.
 2. Run the local build and test the copied jar in PrismLauncher.
-3. Commit and push the changes to GitHub.
-4. Create a GitHub release named `v<mod_version>` and attach jars named:
-   - `uncharted-upgrades-fabric-<mod_version>+26.2.jar`
-   - `uncharted-upgrades-neoforge-<mod_version>+26.2.jar`
-5. Run the `Publish to Modrinth` GitHub Actions workflow.
-6. Use:
-   - `release_tag`: `v<mod_version>`
+3. Commit, push, and merge the changes to `main`.
+4. Run the `Release to GitHub and Modrinth` GitHub Actions workflow.
+5. Use:
    - `project_id`: `F1pc3EK7`
    - `version_number`: `<mod_version>`
    - `minecraft_version`: `26.2`
    - `requested_status`: `draft` until the Modrinth page has been checked.
+
+The workflow builds Fabric and NeoForge jars, creates or updates the GitHub release
+named `v<mod_version>`, attaches jars named:
+
+- `uncharted-upgrades-fabric-<mod_version>+26.2.jar`
+- `uncharted-upgrades-neoforge-<mod_version>+26.2.jar`
+
+It then publishes both loader files to Modrinth using the repository
+`MODRINTH_TOKEN` secret.
 
 ## Preparing GitHub Release Assets
 

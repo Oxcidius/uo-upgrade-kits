@@ -22,6 +22,7 @@ dependencies {
     compileOnly "net.fabricmc:fabric-loader:${loader_version}"
     compileOnly "maven.modrinth:rei:${rei_version}"
     compileOnly "maven.modrinth:jei:${jei_version}"
+    compileOnly "maven.modrinth:jade:${jade_fabric_version}"
     compileOnly "maven.modrinth:architectury-api:${architectury_version}"
     compileOnly "me.shedaniel.cloth:basic-math:${cloth_basic_math_version}"
     compileOnly fileTree("$rootDir/../../PrismLauncher/instances/Uncharted Odyssey-${minecraft_version}/minecraft/mods") {
