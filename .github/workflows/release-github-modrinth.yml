@@ -63,6 +63,9 @@ jobs:
           test "$(grep '^mod_version=' gradle.properties | cut -d= -f2)" = "${{ inputs.version_number }}"
           test "$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)" = "${{ inputs.minecraft_version }}"
 
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
       - name: Build
         run: ./gradlew build
 
