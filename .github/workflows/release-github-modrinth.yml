@@ -193,6 +193,7 @@ jobs:
           done
 
       - name: Sync Modrinth project search metadata
+        continue-on-error: true
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           PROJECT_ID_OR_SLUG: ${{ inputs.project_id }}
