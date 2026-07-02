@@ -191,3 +191,31 @@ jobs:
               --form "data=<modrinth-data.json;type=application/json" \
               --form "file=@dist/modrinth/${ASSET};filename=${ASSET}"
           done
+
+      - name: Sync Modrinth project search metadata
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT_ID_OR_SLUG: ${{ inputs.project_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > project-metadata.json <<'JSON'
+          {
+            "categories": [
+              "storage",
+              "technology",
+              "utility"
+            ],
+            "additional_categories": [
+              "fabric",
+              "neoforge"
+            ]
+          }
+          JSON
+
+          curl --fail-with-body \
+            --request PATCH "https://api.modrinth.com/v2/project/${PROJECT_ID_OR_SLUG}" \
+            --header "Authorization: ${MODRINTH_TOKEN}" \
+            --header "User-Agent: Oxcidius/Uncharted-Upgrades GitHubActions" \
+            --header "Content-Type: application/json" \
+            --data @project-metadata.json

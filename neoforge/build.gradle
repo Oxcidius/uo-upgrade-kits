@@ -129,4 +129,3 @@ task copyJarToMods(type: Copy) {
     outputs.upToDateWhen { false }
 }
 
-build.finalizedBy(copyJarToMods)

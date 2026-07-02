@@ -1,0 +1,43 @@
+name: Sync Modrinth Project Metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: "Modrinth project slug or ID"
+        required: true
+        default: "F1pc3EK7"
+
+jobs:
+  sync:
+    name: Sync searchable project metadata
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Update searchable loader categories
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          PROJECT_ID_OR_SLUG: ${{ inputs.project_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > project-metadata.json <<'JSON'
+          {
+            "categories": [
+              "storage",
+              "technology",
+              "utility"
+            ],
+            "additional_categories": [
+              "fabric",
+              "neoforge"
+            ]
+          }
+          JSON
+
+          curl --fail-with-body \
+            --request PATCH "https://api.modrinth.com/v2/project/${PROJECT_ID_OR_SLUG}" \
+            --header "Authorization: ${MODRINTH_TOKEN}" \
+            --header "User-Agent: Oxcidius/Uncharted-Upgrades GitHubActions" \
+            --header "Content-Type: application/json" \
+            --data @project-metadata.json
