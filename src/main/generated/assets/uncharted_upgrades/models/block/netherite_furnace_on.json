@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "uncharted_upgrades:block/netherite_furnace_front_on",
-    "side": "uncharted_upgrades:block/netherite_furnace_side",
-    "top": "uncharted_upgrades:block/netherite_furnace_top"
-  }
-}

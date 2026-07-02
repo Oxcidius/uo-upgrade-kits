@@ -4,17 +4,21 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release tag containing the three jar assets"
+        description: "GitHub Release tag containing the Fabric and NeoForge jar assets"
         required: true
-        default: "v0.1.2"
+        default: "v0.1.5"
       project_id:
         description: "Modrinth project slug or ID"
         required: true
-        default: "uncharted-upgrades"
+        default: "F1pc3EK7"
       version_number:
         description: "Base mod version"
         required: true
-        default: "0.1.2"
+        default: "0.1.5"
+      minecraft_version:
+        description: "Minecraft version"
+        required: true
+        default: "26.2"
       version_type:
         description: "Modrinth version type"
         required: true
@@ -36,49 +40,51 @@ on:
       changelog:
         description: "Version changelog"
         required: true
-        default: "Adds recipe-book unlocks for Kit Templates, Upgrade Kits, and Conversion Kits."
+        default: "Adds multiloader Fabric and NeoForge support for Minecraft 26.2, with JEI, REI, Jade and TrashSlot compatibility."
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    name: Publish ${{ matrix.minecraft }}
+    name: Publish ${{ matrix.loader }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - minecraft: "1.21.11"
-            asset: "uncharted-upgrades-0.1.2+1.21.11.jar"
-          - minecraft: "26.1.2"
-            asset: "uncharted-upgrades-0.1.2+26.1.2.jar"
-          - minecraft: "26.2"
-            asset: "uncharted-upgrades-0.1.2+26.2.jar"
+          - loader: "fabric"
+          - loader: "neoforge"
 
     steps:
       - name: Download jar from GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          ASSET: uncharted-upgrades-${{ matrix.loader }}-${{ inputs.version_number }}+${{ inputs.minecraft_version }}.jar
         run: |
           mkdir -p dist
           gh release download "${{ inputs.release_tag }}" \
             --repo "${{ github.repository }}" \
-            --pattern "${{ matrix.asset }}" \
+            --pattern "${ASSET}" \
             --dir dist
-          test -f "dist/${{ matrix.asset }}"
+          test -f "dist/${ASSET}"
 
       - name: Upload to Modrinth
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           PROJECT_ID_OR_SLUG: ${{ inputs.project_id }}
-          VERSION_NUMBER: ${{ inputs.version_number }}+${{ matrix.minecraft }}
-          VERSION_NAME: Uncharted Upgrades ${{ inputs.version_number }} for Minecraft ${{ matrix.minecraft }}
+          VERSION_NUMBER: ${{ inputs.version_number }}+${{ inputs.minecraft_version }}-${{ matrix.loader }}
+          VERSION_NAME: Uncharted Upgrades ${{ inputs.version_number }} for Minecraft ${{ inputs.minecraft_version }} (${{ matrix.loader }})
           VERSION_TYPE: ${{ inputs.version_type }}
           REQUESTED_STATUS: ${{ inputs.requested_status }}
           CHANGELOG: ${{ inputs.changelog }}
-          MINECRAFT_VERSION: ${{ matrix.minecraft }}
-          ASSET: ${{ matrix.asset }}
+          MINECRAFT_VERSION: ${{ inputs.minecraft_version }}
+          LOADER: ${{ matrix.loader }}
+          ASSET: uncharted-upgrades-${{ matrix.loader }}-${{ inputs.version_number }}+${{ inputs.minecraft_version }}.jar
+          FABRIC_API_PROJECT_ID: P7dR8mSH
+          REI_PROJECT_ID: nfn13YXA
+          JEI_PROJECT_ID: u6dRKJwZ
+          JADE_PROJECT_ID: nvQzSEkH
         run: |
           curl --fail-with-body \
             --header "Authorization: ${MODRINTH_TOKEN}" \
@@ -98,14 +104,38 @@ jobs:
           import json
           import os
 
+          loader = os.environ["LOADER"]
+          dependencies = [
+              {
+                  "project_id": os.environ["JEI_PROJECT_ID"],
+                  "dependency_type": "optional",
+              },
+              {
+                  "project_id": os.environ["JADE_PROJECT_ID"],
+                  "dependency_type": "optional",
+              },
+          ]
+          if loader == "fabric":
+              dependencies = [
+                  {
+                      "project_id": os.environ["FABRIC_API_PROJECT_ID"],
+                      "dependency_type": "required",
+                  },
+                  {
+                      "project_id": os.environ["REI_PROJECT_ID"],
+                      "dependency_type": "optional",
+                  },
+                  *dependencies,
+              ]
+
           data = {
               "name": os.environ["VERSION_NAME"],
               "version_number": os.environ["VERSION_NUMBER"],
               "changelog": os.environ["CHANGELOG"],
-              "dependencies": [],
+              "dependencies": dependencies,
               "game_versions": [os.environ["MINECRAFT_VERSION"]],
               "version_type": os.environ["VERSION_TYPE"],
-              "loaders": ["fabric"],
+              "loaders": [loader],
               "featured": False,
               "requested_status": os.environ["REQUESTED_STATUS"],
               "project_id": os.environ["RESOLVED_PROJECT_ID"],

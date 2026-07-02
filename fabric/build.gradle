@@ -1,0 +1,144 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = rootProject.mod_version
+group = rootProject.maven_group
+
+base {
+    archivesName = rootProject.archives_base_name
+}
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+    }
+    maven {
+        name = 'Shedaniel'
+        url = 'https://maven.shedaniel.me/'
+    }
+}
+loom {
+    runs {
+        client {
+            client()
+            runDir '../../run/fabric'
+        }
+        datagen {
+            inherit client
+            name 'Data Generation'
+            vmArg '-Dfabric-api.datagen'
+            vmArg "-Dfabric-api.datagen.output-dir=${file('src/main/generated').absolutePath}"
+            vmArg '-Dfabric-api.datagen.modid=uncharted_upgrades'
+            runDir 'build/datagen'
+        }
+    }
+}
+
+sourceSets {
+    main {
+        resources {
+            srcDir 'src/main/generated'
+            exclude '.cache/**'
+        }
+    }
+}
+
+def prismInstancesDir = file("$rootDir/../../PrismLauncher/instances")
+def targetInstanceDir = new File(prismInstancesDir, "Uncharted Odyssey-${rootProject.minecraft_version}")
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+    compileOnly "maven.modrinth:rei:${rootProject.rei_version}"
+    compileOnly "maven.modrinth:jei:${rootProject.jei_version}"
+    compileOnly "maven.modrinth:architectury-api:${rootProject.architectury_version}"
+    compileOnly "me.shedaniel.cloth:basic-math:${rootProject.cloth_basic_math_version}"
+    compileOnly fileTree(new File(prismInstancesDir, "Uncharted Odyssey-${rootProject.minecraft_version}/minecraft/mods")) {
+        include "Jade-mc${rootProject.minecraft_version}-Fabric-*.jar"
+    }
+}
+
+def releaseVersion = project.version
+
+processResources {
+    inputs.property 'version', releaseVersion
+    inputs.property 'minecraft_version', rootProject.minecraft_version
+
+    filesMatching('fabric.mod.json') {
+        expand 'version': releaseVersion, 'minecraft_version': rootProject.minecraft_version
+    }
+}
+
+def releaseModMetadata = layout.buildDirectory.file('resources/main/fabric.mod.json')
+def releaseLicense = rootProject.layout.projectDirectory.file('LICENSE')
+def releaseAdvancementDirectory =
+        layout.projectDirectory.dir('src/main/generated/data/uncharted_upgrades/advancement/progression')
+def legacyNamespaceResources = fileTree('src/main/resources') {
+    include '**/*' + ['uu', 'upgrade', 'kits'].join('_') + '*'
+}
+
+tasks.register('releaseCheck') {
+    group = 'verification'
+    description = 'Validates release metadata and generated advancement structure.'
+    dependsOn processResources
+
+    doLast {
+        def json = new groovy.json.JsonSlurper()
+        def modMetadata = json.parse(releaseModMetadata.get().asFile)
+        assert modMetadata.id == 'uncharted_upgrades'
+        assert modMetadata.name == 'Uncharted Upgrades'
+        assert modMetadata.license == 'MIT'
+        assert modMetadata.icon == 'assets/uncharted_upgrades/textures/item/netherite_conversion_kit.png'
+        assert releaseLicense.asFile.isFile()
+
+        def advancementDir = releaseAdvancementDirectory.asFile
+        def expectedParents = [
+                root: null,
+                kit_template: 'uncharted_upgrades:progression/root',
+                create_upgrade_kit: 'uncharted_upgrades:progression/kit_template',
+                create_conversion_kit: 'uncharted_upgrades:progression/create_upgrade_kit',
+                upgrade_functional_block: 'uncharted_upgrades:progression/create_upgrade_kit',
+                upgrade_functional_item: 'uncharted_upgrades:progression/create_upgrade_kit',
+                converted_functional_block: 'uncharted_upgrades:progression/create_conversion_kit',
+                converted_functional_item: 'uncharted_upgrades:progression/create_conversion_kit',
+                max_upgrade: 'uncharted_upgrades:progression/create_conversion_kit'
+        ]
+        def advancementFiles = advancementDir.listFiles()?.findAll { it.name.endsWith('.json') } ?: []
+        assert advancementFiles.size() == expectedParents.size()
+        expectedParents.each { id, parent ->
+            def advancement = json.parse(new File(advancementDir, "${id}.json"))
+            assert advancement.parent == parent
+        }
+
+        assert legacyNamespaceResources.isEmpty()
+    }
+}
+
+check.dependsOn releaseCheck
+
+task copyJarToMods(type: Copy) {
+    dependsOn jar
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from { tasks.named('jar').get().archiveFile.get().asFile }
+    into new File(targetInstanceDir, 'minecraft/mods')
+    doFirst {
+        delete(fileTree(new File(targetInstanceDir, 'minecraft/mods')) {
+            include "${rootProject.archives_base_name}-*.jar"
+        })
+    }
+    outputs.upToDateWhen { false }
+}
+
+build.finalizedBy(copyJarToMods)
+
+tasks.named('jar') {
+}
+
+tasks.named('sourcesJar') {
+}
+
+

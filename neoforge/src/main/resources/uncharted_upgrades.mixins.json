@@ -1,0 +1,26 @@
+{
+  "required": true,
+  "package": "io.github.oxcidius.unchartedupgrades.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ContainersMixin",
+    "AbstractContainerMenuAccessor",
+    "ItemCombinerMenuAccessor",
+    "SmithingMenuMixin",
+    "BundleItemMixin",
+    "BundleContentsAccessor",
+    "BundleContentsMutableMixin",
+    "ItemStackMixin",
+    "AbstractFurnaceBlockEntityMixin",
+    "SlotMixin"
+  ],
+  "client": [
+    "BundleMouseActionsMixin",
+    "ClientBundleTooltipMixin",
+    "GuiGraphicsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+

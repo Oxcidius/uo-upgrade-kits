@@ -1,0 +1,56 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "uncharted_upgrades"
+version = "${version}"
+displayName = "Uncharted Upgrades"
+authors = "Oxcidius"
+logoFile = "assets/uncharted_upgrades/textures/item/netherite_conversion_kit.png"
+description = '''Standalone tiered storage, furnaces, and upgrade and conversion kits for Uncharted Odyssey.'''
+
+[[mixins]]
+config = "uncharted_upgrades.mixins.json"
+
+[[dependencies.uncharted_upgrades]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.2,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.uncharted_upgrades]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.2,26.3)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.uncharted_upgrades]]
+modId = "jade"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.uncharted_upgrades]]
+modId = "jei"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.uncharted_upgrades]]
+modId = "roughlyenoughitems"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.uncharted_upgrades]]
+modId = "trashslot"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

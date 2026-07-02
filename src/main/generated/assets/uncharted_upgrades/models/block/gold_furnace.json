@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/orientable",
-  "textures": {
-    "front": "uncharted_upgrades:block/gold_furnace_front",
-    "side": "uncharted_upgrades:block/gold_furnace_side",
-    "top": "uncharted_upgrades:block/gold_furnace_top"
-  }
-}
